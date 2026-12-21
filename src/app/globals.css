@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Светлая тема намеренно: B2B-кабинет, документы и суммы читаются на светлом фоне. */
+body {
+  background: var(--color-zinc-50);
+  color: var(--color-zinc-900);
+  font-family: var(--font-sans);
+}
