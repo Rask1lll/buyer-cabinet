@@ -67,10 +67,10 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
   const totalCount = order.items.length;
   const matchedCount = order.items.filter(isMatched).length;
   const pendingCount = totalCount - matchedCount;
-  const pendingNote =
-    pendingCount > 0
-      ? `По ${pendingCount === 1 ? "позиции" : "позициям"} в подборе пришлём отдельное предложение.`
-      : null;
+  const pendingNames = order.items
+    .filter((item) => !isMatched(item))
+    .map((item) => `«${item.clientName}»`)
+    .join(", ");
 
   const base = { stage, matchedCount, totalCount, pendingCount };
 
@@ -125,8 +125,11 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         payment: "paid",
         showOffers: true,
         invoiceAvailable: true,
-        headline: "Заказ отгружен",
-        note: pendingNote,
+        headline: pendingCount > 0 ? "Товары из счёта отгружены" : "Заказ отгружен",
+        note:
+          pendingCount > 0
+            ? `Отгружено ${matchedCount} из ${totalCount} ${plural(totalCount, POSITION_FORMS)}. ${pendingNames} ещё в подборе — пришлём отдельное предложение.`
+            : "Все позиции переданы в доставку.",
         buyerAction: null,
         totalLabel: "Оплачено",
       };

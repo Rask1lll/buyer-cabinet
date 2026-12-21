@@ -20,12 +20,6 @@
   }
 }
 
-body {
-  background: var(--color-white);
-  color: var(--color-zinc-900);
-  font-family: var(--font-sans);
-}
-
 /* Анимации входа уже обёрнуты в motion-safe; здесь гасим и переходы цвета. */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -1,60 +1,100 @@
-import { Check } from "lucide-react";
+import {
+  Check,
+  Inbox,
+  PackageOpen,
+  PackageSearch,
+  ReceiptText,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 import { STAGES, getStageProgress, type StageId, type StageProgress } from "@/lib/status";
 
+const STAGE_ICON: Record<StageId, LucideIcon> = {
+  received: Inbox,
+  matching: PackageSearch,
+  invoiced: ReceiptText,
+  assembly: PackageOpen,
+  shipped: Truck,
+};
+
 const PROGRESS_LABEL: Record<StageProgress, string> = {
-  done: "пройден",
+  done: "завершён",
   current: "текущий этап",
   upcoming: "впереди",
 };
 
-const BAR_COLOR: Record<StageProgress, string> = {
-  done: "bg-zinc-900",
-  current: "bg-blue-600",
-  upcoming: "bg-zinc-200",
+const MARKER: Record<StageProgress, string> = {
+  done: "border-emerald-600 bg-emerald-600 text-white",
+  current: "border-blue-600 bg-blue-50 text-blue-700 shadow-[0_0_0_4px_rgb(37_99_235/0.12)]",
+  upcoming: "border-zinc-300 bg-white text-zinc-400",
 };
 
-const LABEL_COLOR: Record<StageProgress, string> = {
+const LABEL: Record<StageProgress, string> = {
   done: "text-zinc-600",
-  current: "font-medium text-zinc-950",
+  current: "font-semibold text-zinc-950",
   upcoming: "text-zinc-400",
 };
 
 /**
- * Пять сегментов шкалы. Компонент не пересоздаётся при смене состояния,
- * поэтому цвета сегментов и подписей меняются плавно (CSS transition).
+ * Индикатор пяти этапов. Компонент не пересоздаётся при смене сценария,
+ * поэтому маркеры, линии и подписи меняют цвет плавно.
  */
 export function StageTracker({ current }: { current: StageId }) {
   const currentIndex = STAGES.findIndex((stage) => stage.id === current);
 
   return (
-    <div>
-      <h2 className="sr-only">Этапы обработки заявки</h2>
-      <p aria-hidden="true" className="mb-2 text-[13px] text-zinc-500 sm:hidden">
+    <>
+      <p aria-hidden="true" className="mb-3 text-xs text-zinc-500 sm:hidden">
         Этап {currentIndex + 1} из {STAGES.length}:{" "}
-        <span className="text-zinc-900">{STAGES[currentIndex].title}</span>
+        <span className="font-medium text-zinc-900">{STAGES[currentIndex].title}</span>
       </p>
-      <ol className="grid grid-cols-5 gap-1.5">
-        {STAGES.map((stage) => {
+      <ol className="grid grid-cols-5">
+        {STAGES.map((stage, index) => {
           const progress = getStageProgress(stage.id, current);
+          const Icon = progress === "done" ? Check : STAGE_ICON[stage.id];
+          const isLast = index === STAGES.length - 1;
+          // Линия к следующему этапу зелёная, если следующий этап уже достигнут.
+          const lineDone =
+            !isLast && getStageProgress(STAGES[index + 1].id, current) !== "upcoming";
+
           return (
-            <li key={stage.id} aria-current={progress === "current" ? "step" : undefined}>
+            <li
+              key={stage.id}
+              aria-current={progress === "current" ? "step" : undefined}
+              className="relative flex flex-col items-center"
+            >
+              {!isLast && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-[15px] right-[calc(-50%+1.375rem)] left-[calc(50%+1.375rem)] h-0.5 overflow-hidden rounded-full bg-zinc-200"
+                >
+                  <span
+                    className={`block h-full origin-left bg-emerald-600 transition-transform duration-500 ease-out ${
+                      lineDone ? "scale-x-100" : "scale-x-0"
+                    }`}
+                  />
+                </span>
+              )}
               <span
                 aria-hidden="true"
-                className={`block h-1 rounded-full transition-colors duration-500 ease-out ${BAR_COLOR[progress]}`}
-              />
-              <span
-                className={`sr-only mt-2.5 flex items-center gap-1 text-[13px] transition-colors duration-500 sm:not-sr-only ${LABEL_COLOR[progress]}`}
+                className={`flex size-8 items-center justify-center rounded-full border-2 transition-[background-color,border-color,color,box-shadow] duration-500 ${MARKER[progress]}`}
               >
-                {progress === "done" && (
-                  <Check aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={2.5} />
-                )}
-                <span className="truncate">{stage.title}</span>
+                <Icon
+                  key={progress}
+                  className="size-4 motion-safe:animate-fade-in"
+                  strokeWidth={progress === "done" ? 3 : 2}
+                />
+              </span>
+              <span
+                className={`sr-only mt-2 px-1 text-center text-xs leading-tight transition-colors duration-500 sm:not-sr-only ${LABEL[progress]}`}
+              >
+                {stage.title}
                 <span className="sr-only">, {PROGRESS_LABEL[progress]}</span>
               </span>
             </li>
           );
         })}
       </ol>
-    </div>
+    </>
   );
 }
