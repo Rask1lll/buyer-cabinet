@@ -220,7 +220,11 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
               Итого за {view.matchedCount} из {view.totalCount}{" "}
               {plural(view.totalCount, POSITION_FORMS)}
               {view.pendingCount > 0 && (
-                <span className="hidden sm:inline"> · позиция в подборе не входит в сумму</span>
+                <span className="hidden sm:inline">
+                  {" "}
+                  · {plural(view.pendingCount, POSITION_FORMS)} в подборе не{" "}
+                  {view.pendingCount === 1 ? "входит" : "входят"} в сумму
+                </span>
               )}
             </p>
             <p

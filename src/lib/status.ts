@@ -1,53 +1,15 @@
 import { plural, POSITION_FORMS } from "@/lib/format";
 import { isMatched, type Order, type SourcePaymentStatus } from "@/lib/order";
-
-/**
- * Этапы обработки заявки глазами покупателя.
- * Оплата — отдельная ось (PaymentStatus), а не этап: так покупатель видит,
- * что «счёт выставлен» и «счёт оплачен» — разные факты.
- */
-export const STAGES = [
-  { id: "received", title: "Заявка получена", hint: "Проверяем список" },
-  { id: "matching", title: "Подбор товаров", hint: "Ищем у поставщиков" },
-  { id: "invoiced", title: "Счёт выставлен", hint: "Ждём оплату" },
-  { id: "assembly", title: "Комплектация", hint: "Собираем заказ" },
-  { id: "shipped", title: "Отгружено", hint: "Передано в доставку" },
-] as const;
-
-export type StageId = (typeof STAGES)[number]["id"];
-export type StageProgress = "done" | "current" | "upcoming";
+import type { StageId } from "@/lib/stages";
 
 /** «not_invoiced» существует только до выставления счёта; дальше — статус из учётной системы. */
 export type PaymentStatus = "not_invoiced" | SourcePaymentStatus;
 
-export type Tone = "neutral" | "warning" | "success";
-
-export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }> = {
-  not_invoiced: { label: "Счёт не выставлен", tone: "neutral" },
-  unpaid: { label: "Не оплачен", tone: "warning" },
-  paid: { label: "Оплачен", tone: "success" },
+export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
+  not_invoiced: "Счёт не выставлен",
+  unpaid: "Не оплачен",
+  paid: "Оплачен",
 };
-
-/** Состояние, которое соответствует учебным данным order.json: счёт есть, оплаты нет. */
-export const DEFAULT_STAGE: StageId = "invoiced";
-
-export function isStageId(value: string): value is StageId {
-  return STAGES.some((stage) => stage.id === value);
-}
-
-/** Каждый сценарий — отдельный маршрут: /scenarios/received, /scenarios/invoiced и т. д. */
-export function scenarioHref(stage: StageId): string {
-  return `/scenarios/${stage}`;
-}
-
-export function getStageProgress(stage: StageId, current: StageId): StageProgress {
-  const index = STAGES.findIndex((s) => s.id === stage);
-  const currentIndex = STAGES.findIndex((s) => s.id === current);
-  // Последний этап, будучи достигнутым, означает завершение заявки.
-  const isFinished = current === "shipped";
-  if (index < currentIndex || (isFinished && index === currentIndex)) return "done";
-  return index === currentIndex ? "current" : "upcoming";
-}
 
 /** Всё, что меняется в интерфейсе при переходе между этапами. */
 export interface OrderView {
@@ -68,6 +30,10 @@ export interface OrderView {
   pendingCount: number;
 }
 
+/**
+ * Единственное место, где этап и статус оплаты превращаются в тексты и флаги интерфейса.
+ * Инвариант: buyerAction не null тогда и только тогда, когда счёт выставлен и не оплачен.
+ */
 export function getOrderView(order: Order, stage: StageId): OrderView {
   const totalCount = order.items.length;
   const matchedCount = order.items.filter(isMatched).length;
@@ -76,6 +42,7 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
     .filter((item) => !isMatched(item))
     .map((item) => `«${item.clientName}»`)
     .join(", ");
+  const positions = `${matchedCount} из ${totalCount} ${plural(totalCount, POSITION_FORMS)}`;
 
   const base = { stage, matchedCount, totalCount, pendingCount };
 
@@ -97,22 +64,27 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         payment: "not_invoiced",
         showOffers: true,
         invoiceAvailable: false,
-        headline: `Подобрано ${matchedCount} из ${totalCount} ${plural(totalCount, POSITION_FORMS)}`,
+        headline: `Подобрано ${positions}`,
         note: "Цены предварительные и могут уточниться.",
         buyerAction: null,
         totalLabel: "Предварительно",
       };
-    case "invoiced":
+    case "invoiced": {
+      // Статус оплаты берётся из учётной системы; тексты не должны ему противоречить.
+      const isPaid = order.paymentStatus === "paid";
       return {
         ...base,
         payment: order.paymentStatus,
         showOffers: true,
         invoiceAvailable: true,
-        headline: "Ожидаем оплату",
-        note: null,
-        buyerAction: `Оплатите счёт ${order.invoice.number} — после оплаты начнём комплектацию.`,
-        totalLabel: "К оплате",
+        headline: isPaid ? "Оплата получена" : "Ожидаем оплату",
+        note: isPaid ? "Скоро начнём комплектацию." : null,
+        buyerAction: isPaid
+          ? null
+          : `Оплатите счёт ${order.invoice.number} — после оплаты начнём комплектацию.`,
+        totalLabel: isPaid ? "Оплачено" : "К оплате",
       };
+    }
     case "assembly":
       return {
         ...base,
@@ -133,7 +105,7 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         headline: pendingCount > 0 ? "Товары из счёта отгружены" : "Заказ отгружен",
         note:
           pendingCount > 0
-            ? `Отгружено ${matchedCount} из ${totalCount} ${plural(totalCount, POSITION_FORMS)}. ${pendingNames} ещё в подборе — пришлём отдельное предложение.`
+            ? `Отгружено ${positions}. ${pendingNames} ещё в подборе — пришлём отдельное предложение.`
             : "Все позиции переданы в доставку.",
         buyerAction: null,
         totalLabel: "Оплачено",

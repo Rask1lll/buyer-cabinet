@@ -3,7 +3,7 @@
 import { FlaskConical, Loader2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { isStageId, scenarioHref, STAGES, type StageId } from "@/lib/status";
+import { isStageId, scenarioHref, STAGES } from "@/lib/stages";
 
 /**
  * Переключатель сценариев для проверяющего. Живёт в общем layout, поэтому не пересоздаётся
@@ -16,8 +16,9 @@ export function ScenarioSwitcher() {
   const current = params.scenario && isStageId(params.scenario) ? params.scenario : undefined;
   const [isPending, startTransition] = useTransition();
 
-  function handleChange(stage: StageId) {
-    startTransition(() => router.push(scenarioHref(stage), { scroll: false }));
+  function handleChange(value: string) {
+    if (!isStageId(value)) return;
+    startTransition(() => router.push(scenarioHref(value), { scroll: false }));
   }
 
   return (
@@ -33,7 +34,7 @@ export function ScenarioSwitcher() {
         <select
           id="scenario"
           value={current ?? ""}
-          onChange={(event) => handleChange(event.target.value as StageId)}
+          onChange={(event) => handleChange(event.target.value)}
           aria-busy={isPending}
           className="h-8 w-full cursor-pointer rounded-md border border-blue-200 bg-white pr-7 pl-2 text-[13px] font-medium sm:pr-8 sm:pl-2.5 sm:text-sm text-zinc-900 transition-colors hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 sm:w-56"
         >

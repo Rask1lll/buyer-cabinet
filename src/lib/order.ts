@@ -57,7 +57,7 @@ export interface Order {
   items: OrderItem[];
 }
 
-type RawOrder = typeof rawOrder;
+export type RawOrder = typeof rawOrder;
 type RawItem = RawOrder["items"][number];
 
 function parseItem(raw: RawItem): OrderItem {
@@ -67,6 +67,10 @@ function parseItem(raw: RawItem): OrderItem {
     quantity: raw.quantity,
     unit: raw.unit,
   };
+
+  if (!Number.isInteger(raw.quantity) || raw.quantity <= 0) {
+    throw new Error(`Позиция ${raw.id}: количество должно быть положительным целым`);
+  }
 
   if (raw.status === "pending") {
     return { ...base, status: "pending" };
@@ -82,6 +86,9 @@ function parseItem(raw: RawItem): OrderItem {
     throw new Error(`Позиция ${raw.id}: некорректные данные подбора`);
   }
 
+  if (raw.unitPriceKopecks <= 0) {
+    throw new Error(`Позиция ${raw.id}: цена должна быть больше нуля`);
+  }
   if (raw.unitPriceKopecks * raw.quantity !== raw.lineTotalKopecks) {
     throw new Error(`Позиция ${raw.id}: сумма не равна цене × количество`);
   }
@@ -106,7 +113,7 @@ function parsePaymentStatus(value: string): SourcePaymentStatus {
  * Приводит учебный JSON к строгим типам и сверяет данные.
  * Несогласованные данные (итог, счётчики) роняют сборку, а не попадают покупателю.
  */
-function parseOrder(raw: RawOrder): Order {
+export function parseOrder(raw: RawOrder): Order {
   if (raw.currency !== "RUB") {
     throw new Error(`Неподдерживаемая валюта: ${raw.currency}`);
   }

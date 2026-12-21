@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { OrderHeader } from "@/components/OrderHeader";
 import { PositionsList } from "@/components/PositionsList";
 import { order } from "@/lib/order";
-import { getOrderView, isStageId, STAGES } from "@/lib/status";
+import { getStageTitle, isStageId, STAGES } from "@/lib/stages";
+import { getOrderView } from "@/lib/status";
 
 /** Пять сценариев собираются статически на этапе сборки. */
 export function generateStaticParams() {
@@ -14,8 +15,8 @@ export async function generateMetadata({
   params,
 }: PageProps<"/scenarios/[scenario]">): Promise<Metadata> {
   const { scenario } = await params;
-  const stage = STAGES.find((s) => s.id === scenario);
-  return { title: `Заявка № ${order.number}${stage ? ` — ${stage.title}` : ""}` };
+  const suffix = isStageId(scenario) ? ` — ${getStageTitle(scenario)}` : "";
+  return { title: `Заявка № ${order.number}${suffix}` };
 }
 
 /**

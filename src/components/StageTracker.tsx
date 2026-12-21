@@ -7,7 +7,7 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { STAGES, getStageProgress, type StageId, type StageProgress } from "@/lib/status";
+import { STAGES, getStageProgress, type StageId, type StageProgress } from "@/lib/stages";
 
 const STAGE_ICON: Record<StageId, LucideIcon> = {
   received: Inbox,
@@ -60,7 +60,7 @@ export function StageTracker({ current }: { current: StageId }) {
           return (
             <li
               key={stage.id}
-              aria-current={progress === "current" ? "step" : undefined}
+              aria-current={stage.id === current ? "step" : undefined}
               className="relative flex flex-col items-center"
             >
               {!isLast && (

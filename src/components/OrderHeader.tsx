@@ -15,7 +15,7 @@ import { InvoiceLink } from "@/components/InvoiceLink";
 import { StageTracker } from "@/components/StageTracker";
 import { formatRub, plural, POSITION_FORMS } from "@/lib/format";
 import { supplier, type Order } from "@/lib/order";
-import { PAYMENT_STATUS, type OrderView, type PaymentStatus } from "@/lib/status";
+import { PAYMENT_LABEL, type OrderView, type PaymentStatus } from "@/lib/status";
 
 const PAYMENT_ICON: Record<PaymentStatus, LucideIcon> = {
   not_invoiced: CircleDashed,
@@ -154,7 +154,7 @@ export function OrderHeader({ order, view }: { order: Order; view: OrderView }) 
               className={`flex items-center gap-1.5 leading-7 font-medium transition-colors duration-300 ${PAYMENT_COLOR[view.payment]}`}
             >
               <PaymentIcon aria-hidden="true" className="size-4 shrink-0" />
-              {PAYMENT_STATUS[view.payment].label}
+              {PAYMENT_LABEL[view.payment]}
             </span>
             <span className="block text-[13px] text-zinc-500">
               {view.invoiceAvailable ? `Счёт ${invoice.number}` : "после подбора товаров"}
