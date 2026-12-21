@@ -2,7 +2,7 @@
 
 Фронтенд-прототип страницы заявки в кабинете клиента торговой компании. Покупатель видит, на каком этапе обработка, требуется ли от него действие, что подобрано вместо позиций его заявки, сколько это стоит, и может скачать счёт.
 
-- **Демо:** _ссылка на Vercel_
+- **Демо:** [buyer-cabinet-psi.vercel.app](https://buyer-cabinet-psi.vercel.app/)
 - **Репозиторий:** https://github.com/Rask1lll/buyer-cabinet
 
 [![CI](https://github.com/Rask1lll/buyer-cabinet/actions/workflows/ci.yml/badge.svg)](https://github.com/Rask1lll/buyer-cabinet/actions/workflows/ci.yml) CI на GitHub Actions: lint, типы, unit- и E2E-тесты и production-сборка на каждый push и pull request.
