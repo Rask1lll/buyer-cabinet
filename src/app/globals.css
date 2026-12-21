@@ -4,9 +4,34 @@
   --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Светлая тема намеренно: B2B-кабинет, документы и суммы читаются на светлом фоне. */
+@theme {
+  /* Короткое появление контента при смене состояния: прозрачность + 3px сдвиг. */
+  --animate-fade-in: fade-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
 body {
-  background: var(--color-zinc-50);
+  background: var(--color-white);
   color: var(--color-zinc-900);
   font-family: var(--font-sans);
+}
+
+/* Анимации входа уже обёрнуты в motion-safe; здесь гасим и переходы цвета. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,4 +1,4 @@
-import { formatRub, plural, POSITION_FORMS } from "@/lib/format";
+import { plural, POSITION_FORMS } from "@/lib/format";
 import { isMatched, type Order, type SourcePaymentStatus } from "@/lib/order";
 
 /**
@@ -20,10 +20,10 @@ export type StageProgress = "done" | "current" | "upcoming";
 /** «not_invoiced» существует только до выставления счёта; дальше — статус из учётной системы. */
 export type PaymentStatus = "not_invoiced" | SourcePaymentStatus;
 
-export type Tone = "neutral" | "info" | "warning" | "success";
+export type Tone = "neutral" | "warning" | "success";
 
 export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }> = {
-  not_invoiced: { label: "Счёт ещё не выставлен", tone: "neutral" },
+  not_invoiced: { label: "Счёт не выставлен", tone: "neutral" },
   unpaid: { label: "Не оплачен", tone: "warning" },
   paid: { label: "Оплачен", tone: "success" },
 };
@@ -47,16 +47,16 @@ export function getStageProgress(stage: StageId, current: StageId): StageProgres
 /** Всё, что меняется в интерфейсе при переходе между этапами. */
 export interface OrderView {
   stage: StageId;
-  stageTitle: string;
   payment: PaymentStatus;
   /** Показывать ли подобранные товары, цены и итог. До подбора их нет. */
   showOffers: boolean;
   invoiceAvailable: boolean;
+  /** Что происходит сейчас — одной фразой. */
   headline: string;
-  description: string;
+  /** Короткое уточнение или следующий шаг. */
+  note: string | null;
   /** Что должен сделать покупатель. null — от покупателя ничего не требуется. */
   buyerAction: string | null;
-  nextStep: string;
   totalLabel: string;
   matchedCount: number;
   totalCount: number;
@@ -67,19 +67,12 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
   const totalCount = order.items.length;
   const matchedCount = order.items.filter(isMatched).length;
   const pendingCount = totalCount - matchedCount;
-  const total = formatRub(order.matchedTotalKopecks);
-  const pendingLine =
+  const pendingNote =
     pendingCount > 0
-      ? `По ${pendingCount === 1 ? "оставшейся позиции" : "оставшимся позициям"} пришлём отдельное предложение.`
-      : "";
+      ? `По ${pendingCount === 1 ? "позиции" : "позициям"} в подборе пришлём отдельное предложение.`
+      : null;
 
-  const base = {
-    stage,
-    stageTitle: STAGES.find((s) => s.id === stage)!.title,
-    matchedCount,
-    totalCount,
-    pendingCount,
-  };
+  const base = { stage, matchedCount, totalCount, pendingCount };
 
   switch (stage) {
     case "received":
@@ -88,11 +81,10 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         payment: "not_invoiced",
         showOffers: false,
         invoiceAvailable: false,
-        headline: "Заявка получена",
-        description: `В заявке ${totalCount} ${plural(totalCount, POSITION_FORMS)}. Менеджер проверит список и подберёт товары у поставщиков — цены и сроки отгрузки появятся на этой странице.`,
+        headline: "Проверяем заявку",
+        note: `Цены и сроки появятся после подбора — сообщим на ${order.payer.email}.`,
         buyerAction: null,
-        nextStep: `Когда предложение будет готово, напишем на ${order.payer.email}.`,
-        totalLabel: "Итог",
+        totalLabel: "Сумма",
       };
     case "matching":
       return {
@@ -100,12 +92,10 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         payment: "not_invoiced",
         showOffers: true,
         invoiceAvailable: false,
-        headline: `Подбираем товары: ${matchedCount} из ${totalCount}`,
-        description:
-          "По большинству позиций уже есть предложения поставщиков — проверьте, что товары соответствуют вашей заявке. Итог предварительный.",
+        headline: `Подобрано ${matchedCount} из ${totalCount} ${plural(totalCount, POSITION_FORMS)}`,
+        note: "Цены предварительные и могут уточниться.",
         buyerAction: null,
-        nextStep: "Выставим счёт на подобранные позиции.",
-        totalLabel: "Предварительный итог",
+        totalLabel: "Предварительно",
       };
     case "invoiced":
       return {
@@ -113,12 +103,10 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         payment: order.paymentStatus,
         showOffers: true,
         invoiceAvailable: true,
-        headline: "Счёт выставлен, ждём оплату",
-        description:
-          `В счёт вошли ${matchedCount} подобранных ${plural(matchedCount, POSITION_FORMS)}. ${pendingLine}`.trim(),
-        buyerAction: `Оплатите счёт ${order.invoice.number} на сумму ${total}. Комплектация начнётся после поступления оплаты.`,
-        nextStep: "После оплаты соберём заказ и передадим в доставку.",
-        totalLabel: "Сумма счёта",
+        headline: "Ожидаем оплату",
+        note: null,
+        buyerAction: `Оплатите счёт ${order.invoice.number} — после оплаты начнём комплектацию.`,
+        totalLabel: "К оплате",
       };
     case "assembly":
       return {
@@ -126,11 +114,9 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         payment: "paid",
         showOffers: true,
         invoiceAvailable: true,
-        headline: "Оплата получена, комплектуем заказ",
-        description:
-          "Срок отгрузки отсчитывается от даты оплаты и зависит от позиции — он указан в каждой строке.",
+        headline: "Комплектуем заказ",
+        note: "Срок отгрузки отсчитывается от даты оплаты.",
         buyerAction: null,
-        nextStep: "Сообщим, когда заказ будет передан в доставку.",
         totalLabel: "Оплачено",
       };
     case "shipped":
@@ -140,9 +126,8 @@ export function getOrderView(order: Order, stage: StageId): OrderView {
         showOffers: true,
         invoiceAvailable: true,
         headline: "Заказ отгружен",
-        description: `Все ${matchedCount} ${plural(matchedCount, POSITION_FORMS)} из счёта переданы в доставку.`,
+        note: pendingNote,
         buyerAction: null,
-        nextStep: pendingLine || "Заявка выполнена полностью.",
         totalLabel: "Оплачено",
       };
   }
