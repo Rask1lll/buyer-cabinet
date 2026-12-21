@@ -31,8 +31,13 @@ export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }
 /** Состояние, которое соответствует учебным данным order.json: счёт есть, оплаты нет. */
 export const DEFAULT_STAGE: StageId = "invoiced";
 
-export function parseStage(value: string | string[] | undefined): StageId {
-  return STAGES.find((stage) => stage.id === value)?.id ?? DEFAULT_STAGE;
+export function isStageId(value: string): value is StageId {
+  return STAGES.some((stage) => stage.id === value);
+}
+
+/** Каждый сценарий — отдельный маршрут: /scenarios/received, /scenarios/invoiced и т. д. */
+export function scenarioHref(stage: StageId): string {
+  return `/scenarios/${stage}`;
 }
 
 export function getStageProgress(stage: StageId, current: StageId): StageProgress {

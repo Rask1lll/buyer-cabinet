@@ -36,8 +36,8 @@ const LABEL: Record<StageProgress, string> = {
 };
 
 /**
- * Индикатор пяти этапов. Компонент не пересоздаётся при смене сценария,
- * поэтому маркеры, линии и подписи меняют цвет плавно.
+ * Индикатор пяти этапов. При открытии сценария маркеры плавно появляются,
+ * а линии пройденного пути последовательно заполняются слева направо.
  */
 export function StageTracker({ current }: { current: StageId }) {
   const currentIndex = STAGES.findIndex((stage) => stage.id === current);
@@ -68,11 +68,12 @@ export function StageTracker({ current }: { current: StageId }) {
                   aria-hidden="true"
                   className="absolute top-[15px] right-[calc(-50%+1.375rem)] left-[calc(50%+1.375rem)] h-0.5 overflow-hidden rounded-full bg-zinc-200"
                 >
-                  <span
-                    className={`block h-full origin-left bg-emerald-600 transition-transform duration-500 ease-out ${
-                      lineDone ? "scale-x-100" : "scale-x-0"
-                    }`}
-                  />
+                  {lineDone && (
+                    <span
+                      className="block h-full origin-left bg-emerald-600 motion-safe:animate-grow-x"
+                      style={{ animationDelay: `${index * 90}ms` }}
+                    />
+                  )}
                 </span>
               )}
               <span

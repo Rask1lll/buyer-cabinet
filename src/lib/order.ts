@@ -154,5 +154,6 @@ export const order: Order = parseOrder(rawOrder);
 /** Поставщика нет в order.json — он указан только в учебном счёте invoice-demo.pdf. */
 export const supplier = {
   name: "ООО Учебный поставщик",
+  brand: "Учебный поставщик",
   note: "Вымышленная организация",
 } as const;

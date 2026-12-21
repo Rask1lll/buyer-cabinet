@@ -74,12 +74,12 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
         )}
       </div>
 
-      {/* Внутренняя прокрутка только на десктопе: видно 6–7 строк, остальные — ниже в том же окне. */}
+      {/* Внутренняя прокрутка только на десктопе: видно ~6 строк. relative удерживает sr-only-элементы внутри. */}
       <div
         role="region"
         aria-label="Список позиций"
         tabIndex={0}
-        className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 lg:max-h-[23.5rem] lg:overflow-y-auto lg:overscroll-contain"
+        className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 relative lg:max-h-[25.5rem] lg:overflow-y-auto lg:overscroll-contain"
       >
         {/* Телефон и планшет: список */}
         <ul className="divide-y divide-zinc-100 lg:hidden">
@@ -212,8 +212,8 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
         </table>
       </div>
 
-      {/* Итог всегда виден: на десктопе под окном прокрутки, на телефоне прилипает к низу экрана. */}
-      <div className="sticky bottom-0 flex items-baseline justify-between gap-4 rounded-b-lg border-t border-zinc-200 bg-white/95 px-5 py-3 backdrop-blur sm:px-6 lg:static lg:bg-zinc-50">
+      {/* Итог всегда виден: под окном прокрутки таблицы и прилипает к низу экрана, если таблица ниже. */}
+      <div className="sticky bottom-0 z-10 flex items-baseline justify-between gap-4 rounded-b-lg border-t border-zinc-200 bg-white/95 px-5 py-3 backdrop-blur sm:px-6 lg:bg-zinc-50/95">
         {view.showOffers ? (
           <>
             <p className="text-[13px] text-zinc-500">
