@@ -3,7 +3,8 @@
 import { FlaskConical, Loader2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { isStageId, scenarioHref, STAGES } from "@/lib/stages";
+import { isStageId, STAGES } from "@/entities/order";
+import { scenarioHref } from "../model/routes";
 
 /**
  * Переключатель сценариев для проверяющего. Живёт в общем layout, поэтому не пересоздаётся

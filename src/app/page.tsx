@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { DEFAULT_STAGE, scenarioHref } from "@/lib/stages";
+import { DEFAULT_SCENARIO, scenarioHref } from "@/features/switch-scenario";
 
-/** Корень открывает сценарий, который соответствует учебным данным order.json. */
+/** Корень открывает сценарий, который соответствует учебным данным. */
 export default function Home() {
-  redirect(scenarioHref(DEFAULT_STAGE));
+  redirect(scenarioHref(DEFAULT_SCENARIO));
 }

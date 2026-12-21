@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { formatRange, formatRub, plural, POSITION_FORMS } from "@/lib/format";
+import { formatRange, formatRub, plural } from "./format";
+
+const POSITION_FORMS = ["позиция", "позиции", "позиций"] as const;
 
 /** Intl ставит неразрывные пробелы; для сравнения приводим их к обычным. */
 const plain = (text: string) => text.replace(/\s/g, " ");

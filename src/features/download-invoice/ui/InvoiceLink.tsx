@@ -2,7 +2,7 @@
 
 import { Check, Download } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Invoice } from "@/lib/order";
+import type { Invoice } from "@/entities/order";
 
 interface InvoiceLinkProps {
   invoice: Invoice;

@@ -7,7 +7,7 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { STAGES, getStageProgress, type StageId, type StageProgress } from "@/lib/stages";
+import { getStageProgress, STAGES, type StageId, type StageProgress } from "../model/stage";
 
 const STAGE_ICON: Record<StageId, LucideIcon> = {
   received: Inbox,

@@ -1,11 +1,17 @@
 import { Clock, ListChecks, Truck } from "lucide-react";
-import { formatRange, formatRub, plural, POSITION_FORMS } from "@/lib/format";
-import { isMatched, type MatchedItem, type Order, type OrderItem } from "@/lib/order";
-import type { OrderView } from "@/lib/status";
+import {
+  isMatched,
+  positionsWord,
+  type MatchedItem,
+  type Order,
+  type OrderItem,
+  type OrderState,
+} from "@/entities/order";
+import { formatRange, formatRub } from "@/shared/lib/format";
 
 /** Строка показывается с предложением поставщика, только если подбор уже виден покупателю. */
-function getOffer(item: OrderItem, view: OrderView): MatchedItem | null {
-  return view.showOffers && isMatched(item) ? item : null;
+function getOffer(item: OrderItem, state: OrderState): MatchedItem | null {
+  return state.offersVisible && isMatched(item) ? item : null;
 }
 
 function Quantity({ item }: { item: OrderItem }) {
@@ -50,8 +56,8 @@ const TH =
   "sticky top-0 z-10 bg-zinc-50 py-2.5 text-left text-xs font-medium text-zinc-500 shadow-[inset_0_-1px_0_var(--color-zinc-200)]";
 const TD = "py-3 align-top";
 
-export function PositionsList({ order, view }: { order: Order; view: OrderView }) {
-  const rows = order.items.map((item) => ({ item, offer: getOffer(item, view) }));
+export function PositionsList({ order, state }: { order: Order; state: OrderState }) {
+  const rows = order.items.map((item) => ({ item, offer: getOffer(item, state) }));
 
   return (
     <section
@@ -65,11 +71,11 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
         >
           <ListChecks aria-hidden="true" className="size-4 text-zinc-400" />
           Позиции
-          <span className="font-normal text-zinc-400 tabular-nums">{view.totalCount}</span>
+          <span className="font-normal text-zinc-400 tabular-nums">{state.totalCount}</span>
         </h2>
-        {view.showOffers && (
+        {state.offersVisible && (
           <p className="text-[13px] text-zinc-500 tabular-nums">
-            подобрано {view.matchedCount}, в подборе {view.pendingCount}
+            подобрано {state.matchedCount}, в подборе {state.pendingCount}
           </p>
         )}
       </div>
@@ -110,7 +116,7 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
                     {offer && <> × {formatRub(offer.unitPriceKopecks)}</>}
                   </span>
                   {offer?.shippingEta && <Eta text={offer.shippingEta} />}
-                  {!offer && view.showOffers && <PendingLabel />}
+                  {!offer && state.offersVisible && <PendingLabel />}
                 </p>
               </div>
             </li>
@@ -128,21 +134,21 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
               <th scope="col" className={`${TH} w-14 pl-6`}>
                 №
               </th>
-              <th scope="col" className={`${TH} ${view.showOffers ? "w-[27%]" : ""} pr-6`}>
-                {view.showOffers ? "Запрошено" : "Позиция"}
+              <th scope="col" className={`${TH} ${state.offersVisible ? "w-[27%]" : ""} pr-6`}>
+                {state.offersVisible ? "Запрошено" : "Позиция"}
               </th>
-              {view.showOffers && (
+              {state.offersVisible && (
                 <th scope="col" className={`${TH} pr-6`}>
                   Предложено поставщиком
                 </th>
               )}
               <th
                 scope="col"
-                className={`${TH} w-20 pr-4 text-right ${view.showOffers ? "" : "pr-6"}`}
+                className={`${TH} w-20 pr-4 text-right ${state.offersVisible ? "" : "pr-6"}`}
               >
                 Кол-во
               </th>
-              {view.showOffers && (
+              {state.offersVisible && (
                 <>
                   <th scope="col" className={`${TH} w-24 pr-4 text-right`}>
                     Цена
@@ -159,18 +165,18 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
               <tr
                 key={item.id}
                 className={`transition-colors duration-150 hover:bg-zinc-50 ${
-                  view.showOffers && !offer ? "bg-amber-50/40" : ""
+                  state.offersVisible && !offer ? "bg-amber-50/40" : ""
                 }`}
               >
                 <td className={`${TD} pl-6 text-[13px] text-zinc-400 tabular-nums`}>{item.id}</td>
                 <td
                   className={`${TD} pr-6 text-pretty ${
-                    view.showOffers ? "text-zinc-500" : "font-medium text-zinc-950"
+                    state.offersVisible ? "text-zinc-500" : "font-medium text-zinc-950"
                   }`}
                 >
                   {item.clientName}
                 </td>
-                {view.showOffers && (
+                {state.offersVisible && (
                   <td className={`${TD} pr-6`}>
                     {offer ? (
                       <>
@@ -188,11 +194,11 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
                   </td>
                 )}
                 <td
-                  className={`${TD} text-right text-zinc-700 ${view.showOffers ? "pr-4" : "pr-6"}`}
+                  className={`${TD} text-right text-zinc-700 ${state.offersVisible ? "pr-4" : "pr-6"}`}
                 >
                   <Quantity item={item} />
                 </td>
-                {view.showOffers && (
+                {state.offersVisible && (
                   <>
                     <td
                       className={`${TD} pr-4 text-right whitespace-nowrap text-zinc-600 tabular-nums`}
@@ -214,21 +220,20 @@ export function PositionsList({ order, view }: { order: Order; view: OrderView }
 
       {/* Итог всегда виден: под окном прокрутки таблицы и прилипает к низу экрана, если таблица ниже. */}
       <div className="sticky bottom-0 z-10 flex items-baseline justify-between gap-4 rounded-b-lg border-t border-zinc-200 bg-white/95 px-5 py-3 backdrop-blur sm:px-6 lg:bg-zinc-50/95">
-        {view.showOffers ? (
+        {state.offersVisible ? (
           <>
             <p className="text-[13px] text-zinc-500">
-              Итого за {view.matchedCount} из {view.totalCount}{" "}
-              {plural(view.totalCount, POSITION_FORMS)}
-              {view.pendingCount > 0 && (
+              Итого за {state.matchedCount} из {state.totalCount} {positionsWord(state.totalCount)}
+              {state.pendingCount > 0 && (
                 <span className="hidden sm:inline">
                   {" "}
-                  · {plural(view.pendingCount, POSITION_FORMS)} в подборе не{" "}
-                  {view.pendingCount === 1 ? "входит" : "входят"} в сумму
+                  · {positionsWord(state.pendingCount)} в подборе не{" "}
+                  {state.pendingCount === 1 ? "входит" : "входят"} в сумму
                 </span>
               )}
             </p>
             <p
-              key={view.totalLabel}
+              key={state.stage}
               className="text-base font-semibold whitespace-nowrap text-zinc-950 tabular-nums motion-safe:animate-fade-in"
             >
               {formatRub(order.matchedTotalKopecks)}

@@ -1,27 +1,14 @@
-import { order, supplier } from "@/lib/order";
-
-const LEGAL_FORMS = new Set(["ООО", "АО", "ПАО", "ЗАО", "ИП"]);
-
-/** «ООО Учебный покупатель» → «УП»: инициалы без организационно-правовой формы. */
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter((word) => word && !LEGAL_FORMS.has(word))
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join("");
-}
+import type { Payer, Supplier } from "@/entities/order";
+import { initials } from "../lib/initials";
 
 /** Глобальная шапка платформы: компания, раздел и профиль покупателя. Без навигации-заглушек. */
-export function AppHeader() {
-  const { payer } = order;
-
+export function AppHeader({ payer, supplier }: { payer: Payer; supplier: Supplier }) {
   return (
     <header className="border-b border-zinc-200 bg-white">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6">
         <p className="flex min-w-0 items-center gap-3">
           <span className="truncate text-[15px] font-semibold tracking-tight text-zinc-950">
-            {supplier.brand}
+            {supplier.shortName}
           </span>
           <span aria-hidden="true" className="h-4 w-px shrink-0 bg-zinc-300" />
           <span className="shrink-0 text-sm text-zinc-500">Личный кабинет</span>

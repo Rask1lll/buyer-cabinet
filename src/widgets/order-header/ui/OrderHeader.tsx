@@ -2,8 +2,6 @@ import {
   Building2,
   CircleAlert,
   CircleCheck,
-  CircleDashed,
-  Clock,
   CreditCard,
   Loader,
   Store,
@@ -11,23 +9,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { InvoiceLink } from "@/components/InvoiceLink";
-import { StageTracker } from "@/components/StageTracker";
-import { formatRub, plural, POSITION_FORMS } from "@/lib/format";
-import { supplier, type Order } from "@/lib/order";
-import { PAYMENT_LABEL, type OrderView, type PaymentStatus } from "@/lib/status";
-
-const PAYMENT_ICON: Record<PaymentStatus, LucideIcon> = {
-  not_invoiced: CircleDashed,
-  unpaid: Clock,
-  paid: CircleCheck,
-};
-
-const PAYMENT_COLOR: Record<PaymentStatus, string> = {
-  not_invoiced: "text-zinc-500",
-  unpaid: "text-amber-700",
-  paid: "text-emerald-700",
-};
+import {
+  PaymentStatusLabel,
+  positionsWord,
+  StageTracker,
+  type Order,
+  type OrderState,
+} from "@/entities/order";
+import { InvoiceLink } from "@/features/download-invoice";
+import { formatRub } from "@/shared/lib/format";
+import { getOrderCopy } from "../model/copy";
 
 /** Одна ячейка области ключевых фактов: подпись с иконкой и значение. */
 function Facet({
@@ -56,11 +47,11 @@ function Facet({
  * Заголовок объекта (Object Page header): номер, что происходит, действие со счётом,
  * ключевые факты (покупатель, поставщик, стоимость, оплата) и этапы обработки.
  */
-export function OrderHeader({ order, view }: { order: Order; view: OrderView }) {
-  const { payer, invoice } = order;
-  const PaymentIcon = PAYMENT_ICON[view.payment];
-  const isDone = view.stage === "shipped";
-  const StatusIcon = view.buyerAction ? CircleAlert : isDone ? CircleCheck : Loader;
+export function OrderHeader({ order, state }: { order: Order; state: OrderState }) {
+  const { payer, supplier, invoice } = order;
+  const copy = getOrderCopy(order, state);
+  const isDone = state.stage === "shipped";
+  const StatusIcon = state.paymentRequired ? CircleAlert : isDone ? CircleCheck : Loader;
 
   return (
     <section
@@ -77,36 +68,36 @@ export function OrderHeader({ order, view }: { order: Order; view: OrderView }) 
               Заявка № {order.number}
             </h1>
 
-            <div key={view.stage} className="mt-2 motion-safe:animate-fade-in" aria-live="polite">
+            <div key={state.stage} className="mt-2 motion-safe:animate-fade-in" aria-live="polite">
               <p className="flex items-center gap-2 text-[15px] font-medium text-zinc-900">
                 <StatusIcon
                   aria-hidden="true"
                   className={`size-4 shrink-0 ${
-                    view.buyerAction
+                    state.paymentRequired
                       ? "text-amber-600"
                       : isDone
                         ? "text-emerald-600"
                         : "text-blue-600"
                   }`}
                 />
-                {view.headline}
+                {copy.headline}
               </p>
-              {(view.note ?? view.buyerAction) && (
+              {(copy.buyerAction ?? copy.note) && (
                 <p
                   className={`mt-1 max-w-2xl pl-6 text-sm text-pretty ${
-                    view.buyerAction ? "font-medium text-amber-800" : "text-zinc-500"
+                    copy.buyerAction ? "font-medium text-amber-800" : "text-zinc-500"
                   }`}
                 >
-                  {view.buyerAction ?? view.note}
+                  {copy.buyerAction ?? copy.note}
                 </p>
               )}
             </div>
           </div>
 
-          {view.invoiceAvailable && (
+          {state.invoiceAvailable && (
             <InvoiceLink
               invoice={invoice}
-              variant={view.buyerAction ? "primary" : "secondary"}
+              variant={state.paymentRequired ? "primary" : "secondary"}
               className="w-full shrink-0 sm:w-auto"
             />
           )}
@@ -132,16 +123,15 @@ export function OrderHeader({ order, view }: { order: Order; view: OrderView }) 
             <span className="mt-0.5 block text-[13px] text-zinc-500">{supplier.note}</span>
           </Facet>
 
-          <Facet icon={Wallet} label={view.totalLabel}>
-            {view.showOffers ? (
+          <Facet icon={Wallet} label={copy.totalLabel}>
+            {state.offersVisible ? (
               <>
                 <span className="block text-xl leading-7 font-semibold tracking-tight text-zinc-950 tabular-nums">
                   {formatRub(order.matchedTotalKopecks)}
                 </span>
                 <span className="block text-[13px] whitespace-nowrap text-zinc-500">
-                  за {view.matchedCount} из {view.totalCount}{" "}
-                  {plural(view.totalCount, POSITION_FORMS)}
-                  {view.pendingCount > 0 && <span className="block">итог может измениться</span>}
+                  за {state.matchedCount} из {state.totalCount} {positionsWord(state.totalCount)}
+                  {state.pendingCount > 0 && <span className="block">итог может измениться</span>}
                 </span>
               </>
             ) : (
@@ -150,14 +140,9 @@ export function OrderHeader({ order, view }: { order: Order; view: OrderView }) 
           </Facet>
 
           <Facet icon={CreditCard} label="Оплата">
-            <span
-              className={`flex items-center gap-1.5 leading-7 font-medium transition-colors duration-300 ${PAYMENT_COLOR[view.payment]}`}
-            >
-              <PaymentIcon aria-hidden="true" className="size-4 shrink-0" />
-              {PAYMENT_LABEL[view.payment]}
-            </span>
+            <PaymentStatusLabel status={state.payment} />
             <span className="block text-[13px] text-zinc-500">
-              {view.invoiceAvailable ? `Счёт ${invoice.number}` : "после подбора товаров"}
+              {state.invoiceAvailable ? `Счёт ${invoice.number}` : "после подбора товаров"}
             </span>
           </Facet>
         </dl>
@@ -165,7 +150,7 @@ export function OrderHeader({ order, view }: { order: Order; view: OrderView }) 
 
       <div className="border-t border-zinc-100 px-5 pt-4 pb-4 sm:px-6">
         <h2 className="sr-only">Этапы обработки заявки</h2>
-        <StageTracker current={view.stage} />
+        <StageTracker current={state.stage} />
       </div>
     </section>
   );

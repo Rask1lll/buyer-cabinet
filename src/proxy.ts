@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isStageId } from "@/lib/stages";
+import { isStageId } from "@/entities/order";
 
 /**
  * Неизвестный сценарий — честный 404 до начала рендера.
